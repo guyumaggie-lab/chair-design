@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>人体工程学座椅尺寸推荐系统</title>
+<style>
+body{
+  font-family:"Microsoft YaHei",Arial,sans-serif;
+  background:#f4f6f8;
+  margin:0;
+  padding:24px;
+  color:#222;
+}
+.container{
+  max-width:900px;
+  margin:auto;
+}
+h1{
+  text-align:center;
+  color:#1f3a5f;
+}
+.subtitle{
+  text-align:center;
+  color:#666;
+  margin-bottom:24px;
+}
+.card{
+  background:#fff;
+  border-radius:16px;
+  padding:22px;
+  margin-bottom:20px;
+  box-shadow:0 4px 14px rgba(0,0,0,0.08);
+}
+label{
+  font-weight:bold;
+  display:block;
+  margin-top:12px;
+}
+input,select,button{
+  width:100%;
+  padding:10px;
+  margin-top:6px;
+  border-radius:8px;
+  border:1px solid #ccc;
+  font-size:15px;
+  box-sizing:border-box;
+}
+button{
+  background:#1f6feb;
+  color:white;
+  border:none;
+  margin-top:18px;
+  cursor:pointer;
+  font-weight:bold;
+}
+button:hover{
+  background:#1558c0;
+}
+.result-box{
+  background:#f7fbff;
+  border-left:5px solid #1f6feb;
+  padding:16px;
+  margin-top:18px;
+  border-radius:8px;
+  line-height:1.8;
+}
+.small{
+  color:#666;
+  font-size:13px;
+}
+.warning{
+  color:#a15c00;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:12px;
+}
+td,th{
+  border:1px solid #ddd;
+  padding:8px;
+  text-align:center;
+}
+th{
+  background:#eef4ff;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>人体工程学座椅尺寸推荐系统</h1>
+<div class="subtitle">基于身高、体重、性别与座椅类型的教学辅助工具</div>
+
+<div class="card">
+<h2>① 输入人体基础数据</h2>
+
+<label>身高 / cm</label>
+<input id="height" type="number" placeholder="例如：170">
+
+<label>体重 / kg</label>
+<input id="weight" type="number" placeholder="例如：60">
+
+<label>性别</label>
+<select id="gender">
+  <option value="female">女</option>
+  <option value="male">男</option>
+  <option value="neutral">不区分 / 通用</option>
+</select>
+
+<label>座椅类型</label>
+<select id="chairType">
+  <option value="study">学习椅</option>
+  <option value="office">办公椅</option>
+  <option value="dining">餐椅</option>
+  <option value="leisure">休闲椅</option>
+</select>
+
+<button onclick="calculate()">生成推荐尺寸</button>
+
+<div id="result"></div>
+</div>
+
+<div class="card">
+<h2>② 知识点查询</h2>
+<input id="keyword" placeholder="输入关键词：坐高 / 坐深 / 坐宽 / 餐椅 / 办公椅 / 体压">
+<button onclick="searchKnowledge()">查询</button>
+<div id="knowledge"></div>
+</div>
+
+<div class="card">
+<h2>③ 参考说明</h2>
+<p class="small">
+本工具用于课堂教学演示，推荐值为人体工程学设计初步参考。实际家具设计还需结合使用场景、材料、软垫压缩量、桌面高度、坐姿习惯及目标人群百分位进行进一步修正。
+</p>
+</div>
+
+</div>
+
+<script>
+function clamp(value, min, max){
+  return Math.max(min, Math.min(max, value));
+}
+
+function calculate(){
+  const height = parseFloat(document.getElementById("height").value);
+  const weight = parseFloat(document.getElementById("weight").value);
+  const gender = document.getElementById("gender").value;
+  const type = document.getElementById("chairType").value;
+
+  if(!height || !weight){
+    alert("请完整输入身高和体重。");
+    return;
+  }
+
+  const bmi = weight / Math.pow(height/100, 2);
+
+  // 教学演示型人体尺寸估算
+  // 腘高约为身高的24%~26%，大腿水平长度约为身高的25%~27%
+  let poplitealHeight = height * 0.245;
+  let thighLength = height * 0.255;
+
+  if(gender === "male"){
+    poplitealHeight += 0.8;
+    thighLength += 1.0;
+  }else if(gender === "female"){
+    poplitealHeight -= 0.5;
+  }
+
+  // 基础推荐
+  let seatHeight = poplitealHeight * 0.95;
+  let seatDepth = thighLength * 0.88;
+  let seatWidth = gender === "male" ? 430 : gender === "female" ? 410 : 420;
+
+  // BMI体型修正：主要影响坐宽和承托建议，不直接粗暴改变坐高
+  let bodyNote = "";
+  if(bmi < 18.5){
+    seatWidth += 20;
+    bodyNote = "体型偏瘦，坐宽保留基础活动余量即可，坐垫不宜过硬。";
+  }else if(bmi < 24){
+    seatWidth += 40;
+    bodyNote = "体型处于常规范围，坐宽需保证臀部两侧有适当活动余量。";
+  }else if(bmi < 28){
+    seatWidth += 60;
+    bodyNote = "体型偏壮，建议增加坐宽与座面承托稳定性。";
+  }else{
+    seatWidth += 80;
+    bodyNote = "体型较大，建议增加坐宽、结构强度与坐垫支撑性。";
+  }
+
+  let typeName = "";
+  let seatAngle = "";
+  let backAngle = "";
+  let typeNote = "";
+  let backHeight = 360;
+
+  if(type === "study"){
+    typeName = "学习椅";
+    seatHeight = clamp(seatHeight, 380, 440);
+    seatDepth = clamp(seatDepth, 380, 440);
+    seatWidth = clamp(seatWidth, 400, 500);
+    backHeight = 360;
+    seatAngle = "0°～3°，以水平或轻微后倾为主";
+    backAngle = "95°～105°";
+    typeNote = "学习椅强调稳定坐姿，应避免过度后仰，需与桌面高度配合。";
+  }
+
+  if(type === "office"){
+    typeName = "办公椅";
+    seatHeight = clamp(seatHeight, 400, 460);
+    seatDepth = clamp(seatDepth, 400, 460);
+    seatWidth = clamp(seatWidth, 420, 520);
+    backHeight = 400;
+    seatAngle = "0°～4°，可调节更佳";
+    backAngle = "100°～110°";
+    typeNote = "办公椅适合较长时间使用，重点是腰部支撑、坐高调节与靠背调节。";
+  }
+
+  if(type === "dining"){
+    typeName = "餐椅";
+    seatHeight = clamp(seatHeight, 420, 460);
+    seatDepth = clamp(seatDepth, 380, 430);
+    seatWidth = clamp(seatWidth, 400, 500);
+    backHeight = 350;
+    seatAngle = "0°～2°，一般接近水平";
+    backAngle = "95°～105°";
+    typeNote = "餐椅主要服务进餐动作，座面不宜明显后倾，应方便靠近餐桌与起身。";
+  }
+
+  if(type === "leisure"){
+    typeName = "休闲椅";
+    seatHeight = clamp(seatHeight - 20, 360, 430);
+    seatDepth = clamp(seatDepth + 20, 420, 500);
+    seatWidth = clamp(seatWidth + 20, 450, 560);
+    backHeight = 450;
+    seatAngle = "3°～8°，可适当后倾";
+    backAngle = "105°～120°";
+    typeNote = "休闲椅强调放松与包裹感，可适当降低坐高、增加坐深和靠背倾角。";
+  }
+
+  const lumbarHeight = Math.round(seatHeight * 0.45);
+  const result = `
+  <div class="result-box">
+    <h3>${typeName}推荐尺寸</h3>
+    <table>
+      <tr><th>项目</th><th>推荐值</th><th>设计依据</th></tr>
+      <tr><td>坐高</td><td>${Math.round(seatHeight)} mm</td><td>参考腘高，使双脚自然着地</td></tr>
+      <tr><td>坐深</td><td>${Math.round(seatDepth)} mm</td><td>参考大腿长度，避免压迫膝窝</td></tr>
+      <tr><td>坐宽</td><td>≥ ${Math.round(seatWidth)} mm</td><td>参考臀宽与体型，保留活动余量</td></tr>
+      <tr><td>靠背高度</td><td>约 ${backHeight} mm</td><td>满足背部支撑需求</td></tr>
+      <tr><td>腰部支撑高度</td><td>约 ${lumbarHeight} mm</td><td>支撑腰曲，减轻腰椎压力</td></tr>
+      <tr><td>座面倾角</td><td>${seatAngle}</td><td>根据座椅使用场景调整</td></tr>
+      <tr><td>靠背角度</td><td>${backAngle}</td><td>影响坐姿稳定与放松程度</td></tr>
+    </table>
+
+    <p><b>BMI：</b>${bmi.toFixed(1)}</p>
+    <p><b>体型修正建议：</b>${bodyNote}</p>
+    <p><b>座椅类型建议：</b>${typeNote}</p>
+    <p class="small warning">提示：本结果为课堂初步推荐，最终设计应结合目标人群百分位、材料厚度、软垫压缩量和实际试坐反馈修正。</p>
+  </div>
+  `;
+
+  document.getElementById("result").innerHTML = result;
+}
+
+function searchKnowledge(){
+  const keyword = document.getElementById("keyword").value.trim();
+
+  const db = {
+    "坐高":"坐高主要参考腘高。过高会导致双脚悬空，过低会增加起身负担并改变膝关节角度。",
+    "坐深":"坐深应小于臀部至膝窝的距离，避免座面前缘压迫膝窝，影响下肢血液循环。",
+    "坐宽":"坐宽应大于臀宽，并根据体型增加活动余量。扶手椅还需考虑扶手内宽。",
+    "靠背":"靠背用于支撑脊柱，尤其是腰椎区域。不同座椅类型的靠背角度不同。",
+    "腰部支撑":"腰部支撑应对应人体腰曲位置，可降低长时间坐姿下腰椎和椎间盘压力。",
+    "体压":"理想体压分布应主要集中在坐骨区域，避免大腿后侧和膝窝长时间受压。",
+    "餐椅":"餐椅以进餐动作为主，座面通常接近水平，不宜明显后倾，需与餐桌高度匹配。",
+    "学习椅":"学习椅强调稳定、端正和持续书写阅读，座面宜水平或轻微后倾。",
+    "办公椅":"办公椅强调可调节性、腰部支撑和长时间舒适性。",
+    "休闲椅":"休闲椅强调放松，可适当降低坐高、增加坐深和靠背后倾角。",
+    "明式家具":"明式座椅在比例、结构、材料与人体适配方面具有高度成熟性，可体现中国传统家具中的设计智慧。"
+  };
+
+  document.getElementById("knowledge").innerHTML =
+    `<div class="result-box">${db[keyword] || "暂未收录该关键词，可尝试输入：坐高、坐深、餐椅、学习椅、办公椅、体压等。"}</div>`;
+}
+</script>
+
+</body>
+</html>
